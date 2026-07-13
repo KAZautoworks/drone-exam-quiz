@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二等無人航空機操縦士 学科試験 模擬試験（全50問）</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- ヘッダー -->
+    <header class="app-head">
+      <div class="logo">🛩️</div>
+      <div>
+        <h1>二等無人航空機操縦士 学科試験 模擬試験</h1>
+        <p>全50問・3択 ／ 合格基準 80%（40問以上）</p>
+      </div>
+    </header>
+
+    <!-- ① スタート画面 -->
+    <section id="screen-start" class="card start">
+      <h2>模擬試験にチャレンジ</h2>
+      <p class="lead">本番に近い形式（3択）の模擬試験です。340問超のプールから、<b>本番の分野構成に合わせて毎回50問を出題</b>します。制限時間30分の本番モード・実戦レベル優先で、1問ごとに即座に正誤と解説が表示され、結果は毎回自動で記録されます。</p>
+
+      <div class="spec-grid">
+        <div class="spec">
+          <div class="k">出題数</div>
+          <div class="v" id="total-spec">50<small>問</small></div>
+        </div>
+        <div class="spec">
+          <div class="k">合格基準</div>
+          <div class="v" id="pass-spec">80<small>%（40問）</small></div>
+        </div>
+        <div class="spec">
+          <div class="k">出題形式</div>
+          <div class="v">3<small>択</small></div>
+        </div>
+        <div class="spec">
+          <div class="k">目標時間</div>
+          <div class="v">30<small>分</small></div>
+        </div>
+      </div>
+
+      <!-- 本番に合わせた分野別の出題数（app.js が CATEGORY_QUOTA から生成）-->
+      <div class="compo">
+        <div class="compo-head">📊 本番の分野構成に準拠した出題数</div>
+        <div id="compo-list" class="compo-list"></div>
+      </div>
+
+      <label class="opt-row" for="timed-toggle">
+        <input type="checkbox" id="timed-toggle" checked />
+        <span>⏱ <b>本番モード</b> ― 制限時間30分でカウントダウン。時間切れになると自動で終了します（本番と同じ条件）</span>
+      </label>
+
+      <label class="opt-row" for="hard-toggle">
+        <input type="checkbox" id="hard-toggle" checked />
+        <span>🔥 <b>実戦レベル優先</b> ― 本番形式・強化問題（用語・数値・否定形問題）を優先して出題する</span>
+      </label>
+
+      <label class="opt-row" for="shuffle-toggle">
+        <input type="checkbox" id="shuffle-toggle" checked />
+        <span>各分野からランダムに問題を選び、選択肢もシャッフルする（OFFにすると毎回同じ50問・同じ順序）</span>
+      </label>
+
+      <!-- 苦手問題の状況（間違えた問題があるときだけ表示） -->
+      <div id="weak-status" class="weak-status hidden">
+        <span>🎯 現在の苦手問題：<b id="weak-count">0</b> 問 ― 正解するまで優先的に出題されます</span>
+        <span class="weak-status-actions">
+          <button id="btn-retry-mistakes" class="btn-link btn-link-strong">🔄 再挑戦する</button>
+          <button id="btn-view-weak" class="btn-link">一覧を見る</button>
+          <button id="btn-reset-weak" class="btn-link">リセット</button>
+        </span>
+      </div>
+
+      <p class="note">
+        ⚠️ 本アプリは公式教則「無人航空機の飛行の安全に関する教則（第4版）」をもとに学習用に作成した
+        <b>模擬問題</b>です。実際の試験問題そのものではありません。法令・教則は改訂されることがあるため、
+        最新の公式情報も必ずご確認ください。
+      </p>
+
+      <button id="btn-start" class="btn btn-primary">試験を開始する</button>
+      <button id="btn-open-topic" type="button" class="btn btn-ghost btn-topic-entry">🎯 テーマ別に集中特訓する（制限表面・操作・航空法など）</button>
+
+      <!-- これまでの結果（localStorageに自動保存） -->
+      <div id="history-section" class="history hidden">
+        <div class="history-head">
+          <h3>これまでの結果</h3>
+          <div class="history-actions">
+            <button id="btn-export" class="btn btn-mini">CSV保存</button>
+            <button id="btn-clear" class="btn btn-mini btn-mini-danger">履歴を消去</button>
+          </div>
+        </div>
+        <div id="history-summary" class="history-summary"></div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ①-b テーマ別集中特訓 選択画面 -->
+    <section id="screen-topic" class="card hidden">
+      <div class="topic-head">
+        <button id="btn-topic-back" type="button" class="btn-back">← 戻る</button>
+        <h2>🎯 テーマ別 集中特訓</h2>
+      </div>
+      <p class="lead">苦手なテーマだけを集中的に演習できます。テーマを選ぶと出題数を選べます（間違えた問題は優先的に出題されます）。</p>
+
+      <div id="topic-list" class="topic-list"></div>
+
+      <div id="topic-action" class="topic-action hidden">
+        <div class="topic-action-label">選択中：<b id="topic-action-name"></b>（<span id="topic-action-total"></span>問収録）</div>
+        <div id="topic-count-options" class="topic-count-options"></div>
+        <button id="btn-start-topic" class="btn btn-primary">この内容で開始する</button>
+      </div>
+    </section>
+
+    <!-- ①-c 間違えた問題一覧 画面 -->
+    <section id="screen-mistakes" class="card hidden">
+      <div class="topic-head">
+        <button id="btn-mistakes-back" type="button" class="btn-back">← 戻る</button>
+        <h2>📋 間違えた問題一覧</h2>
+      </div>
+      <p class="lead" id="mistake-summary">現在、苦手問題として記録されている問題はありません。</p>
+
+      <div id="mistake-retry-action" class="mistake-retry-action hidden">
+        <button id="btn-retry-all-mistakes" class="btn btn-primary">🔄 この <span id="mistake-retry-count">0</span> 問に再挑戦する</button>
+      </div>
+
+      <div id="mistake-list" class="mistake-list"></div>
+    </section>
+
+    <!-- ② クイズ画面 -->
+    <section id="screen-quiz" class="hidden">
+      <div id="quiz-mode-label" class="quiz-mode-label hidden"></div>
+      <div class="quiz-bar">
+        <span class="qnum">第 <b id="qnum-cur">1</b> / <span id="qnum-tot">50</span> 問</span>
+        <span class="timer">⏱ <span id="timer">00:00</span></span>
+      </div>
+      <div class="progress"><i id="progress-bar"></i></div>
+
+      <div class="card">
+        <span class="cat-tag" id="q-cat">分野</span>
+        <p class="q-text" id="q-text">問題文</p>
+        <div class="choices" id="choices"></div>
+
+        <div class="feedback hidden" id="feedback"></div>
+
+        <div class="quiz-foot hidden" id="quiz-foot">
+          <button id="btn-next" class="btn btn-next">次の問題へ →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 結果画面 -->
+    <section id="screen-result" class="card hidden">
+      <div id="result-mode-label" class="result-mode-label hidden"></div>
+      <div class="result-head">
+        <div id="result-badge" class="badge pass">合格</div>
+        <div class="score-ring" id="score-ring">
+          <div class="inner">
+            <div class="pct" id="ring-pct">0<small>%</small></div>
+            <div class="sub" id="ring-sub">0 / 50 問正解</div>
+          </div>
+        </div>
+        <p id="result-msg" style="margin:14px 0 0;color:var(--c-ink-soft);font-size:var(--text-sm);line-height:1.7"></p>
+      </div>
+
+      <div class="result-stats">
+        <div class="stat">
+          <div class="k">正答数</div>
+          <div class="v" id="stat-correct">0 問</div>
+        </div>
+        <div class="stat">
+          <div class="k">所要時間</div>
+          <div class="v" id="stat-time">00:00</div>
+        </div>
+        <div class="stat">
+          <div class="k">合格ライン</div>
+          <div class="v" id="stat-line">40 問</div>
+        </div>
+      </div>
+
+      <div class="cat-break">
+        <h3>分野別の成績</h3>
+        <div id="cat-break"></div>
+      </div>
+
+      <div id="saved-note" class="saved-note">✅ この結果を記録しました（受験 <span id="saved-count">0</span> 回目）</div>
+
+      <div class="result-actions">
+        <button id="btn-retry" class="btn btn-primary">もう一度挑戦する</button>
+      </div>
+
+      <div class="review">
+        <h3>全問の振り返り（解説付き）</h3>
+        <div id="review"></div>
+      </div>
+    </section>
+
+    <footer class="app-foot">
+      二等無人航空機操縦士 学科試験 模擬試験アプリ ／ 学習用模擬問題（公式試験問題ではありません）
+    </footer>
+
+  </div>
+
+  <!-- スクリプト（file:// でも動くよう通常のscriptタグで読み込み）-->
+  <!-- 問題プール初期化 → 分野別データ（約200問）→ アプリ本体 の順で読み込む -->
+  <script src="questions.js"></script>
+  <script src="data/law.js"></script>
+  <script src="data/system.js"></script>
+  <script src="data/operations.js"></script>
+  <script src="data/risk.js"></script>
+  <script src="data/exam_collection.js"></script>
+  <script src="data/advanced_law.js"></script>
+  <script src="data/advanced_system.js"></script>
+  <script src="data/advanced_ops_risk.js"></script>
+  <script src="data/advanced_hard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
